@@ -104,11 +104,11 @@ $data = TOPSIS_get_hasil_analisa();
                     <th>Kode</th>
                     <th>Nama Kandidat</th>
                     <?php
-                        $heads = $db->get_var("SELECT COUNT(*) FROM tb_kriteria WHERE id_periode = '$PERIODE'");
+                        $heads = $db->get_results("SELECT nama_kriteria, kode_kriteria FROM tb_kriteria WHERE id_periode = '$PERIODE'");
                         if ($heads > 0) :
-                            for ($a = 1; $a <= $heads; $a++) {
-                            echo "<th>C$a</th>";
-    }
+                            foreach ($heads as $head) {
+                            echo "<th>$head->nama_kriteria ($head->kode_kriteria)</th>";
+                        }
                         endif;
 
 
@@ -159,7 +159,6 @@ $data = TOPSIS_get_hasil_analisa();
 
             <form method="post" enctype="multipart/form-data"
                   action="aksi.php?act=import_nilai_csv&periode=<?= $PERIODE ?>">
-
                 <div class="modal-header">
                     <button type="button" class="close" data-dismiss="modal">&times;</button>
                     <h4 class="modal-title">Import Nilai Alternatif (CSV)</h4>
@@ -172,7 +171,7 @@ $data = TOPSIS_get_hasil_analisa();
 9,10,10,9</pre>
 
                     <input type="file"
-                           name="file_csv"
+                           name="file"
                            class="form-control"
                            accept=".csv"
                            required>

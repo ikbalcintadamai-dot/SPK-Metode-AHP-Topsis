@@ -134,7 +134,7 @@ elseif ($act == 'alternatif_hapus') {
  *  kode,nama,jabatan,tahun,id_periode
  *  - id_periode boleh dikosongkan => fallback ke $PERIODE
  * ============================================================ */
-// elseif ($act == 'import_alternatif') {
+// elseif ($act == '_alternatif') {
 
 //     if (!isset($_FILES['file']['tmp_name']) || $_FILES['file']['tmp_name'] == '') {
 //         echo "File tidak ditemukan!";
@@ -231,11 +231,17 @@ elseif ($act == 'import_alternatif') {
 
     $file = $_FILES['file']['tmp_name'];
 
-    // ==== BACA CSV DENGAN PEMISAH ; ====
     if (($handle = fopen($file, "r")) !== FALSE) {
 
+        // Deteksi otomatis apakah menggunakan titik koma (;) atau koma (,)
+        $firstLine = fgets($handle);
+        $delimiter = (strpos($firstLine, ';') !== false) ? ';' : ',';
+        rewind($handle); // Kembali ke baris pertama
+
         $rows = [];
-        while (($data = fgetcsv($handle, 1000, ";")) !== FALSE) {
+        $baris = 0;
+
+        while (($data = fgetcsv($handle, 1000, $delimiter)) !== FALSE) {
             // Buat minimal 5 kolom agar tidak error
             for ($i = 0; $i < 5; $i++) {
                 if (!isset($data[$i])) $data[$i] = "";
@@ -544,6 +550,11 @@ elseif ($act == 'import_nilai_csv') {
 
     if (($handle = fopen($file, "r")) !== FALSE) {
 
+        // Deteksi otomatis apakah menggunakan titik koma (;) atau koma (,)
+        $firstLine = fgets($handle);
+        $delimiter = (strpos($firstLine, ';') !== false) ? ';' : ',';
+        rewind($handle); // Kembali ke baris pertama
+
         // ambil semua alternatif berdasarkan periode
         $alternatifs = $db->get_results("
             SELECT kode_alternatif 
@@ -561,18 +572,18 @@ elseif ($act == 'import_nilai_csv') {
         ");
 
         $baris = 0;
-        while (($data = fgetcsv($handle, 1000, ",")) !== FALSE) {
 
-            // baris ke-0 = header (lewati)
-            if ($baris == 0) {
-                $baris++;
-                continue;
+        while (($data = fgetcsv($handle, 1000, $delimiter)) !== FALSE) {
+
+            // Bersihkan BOM (Byte Order Mark) dari kolom pertama jika ada
+            if (isset($data[0])) {
+                $data[0] = preg_replace('/^\xEF\xBB\xBF/', '', $data[0]);
             }
 
-            $kode_alt = $alternatifs[$baris - 1]->kode_alternatif;
+            $kode_alt = $alternatifs[$baris]->kode_alternatif;
 
             foreach ($kriterias as $i => $k) {
-                $nilai = isset($data[$i]) ? $data[$i] : 0;
+                $nilai = isset($data[$i]) ? $data[$i] : 0;     
 
                 $db->query("
                     UPDATE tb_rel_alternatif 

@@ -13,6 +13,9 @@ if (!isset($_FILES['file_csv']) || $_FILES['file_csv']['error'] != 0) {
     die('File CSV tidak ditemukan');
 }
 
+var_dump($_FILES['file_csv']);
+die();
+
 // buka file CSV
 $file = fopen($_FILES['file_csv']['tmp_name'], 'r');
 

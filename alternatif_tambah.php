@@ -13,7 +13,7 @@ $periode = $db->get_row("SELECT * FROM tb_periode WHERE id_periode = '$PERIODE'"
             <div class="form-group">
                 <label>Kode <span class="text-danger">*</span></label>
                 <input class="form-control" type="text" name="kode" value="<?= set_value('kode') ?>" />
-                                <input class="form-control" type="hidden" name="id_periode" value="<?= set_value('id_periode') ?>" />
+                <input class="form-control" type="hidden" name="id_periode" value="<?= set_value('id_periode') ?>" />
             </div>
             <div class="form-group">
                 <label>Nama Alternatif <span class="text-danger">*</span></label>

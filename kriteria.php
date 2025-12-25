@@ -14,7 +14,7 @@
             </select>
         </div>
         <div class="form-group">
-            <button class="btn btn-primary" type="submit"><span class="glyphicon glyphicon-list-alt"></span> Set Peride</button>
+            <button class="btn btn-primary" type="submit"><span class="glyphicon glyphicon-list-alt"></span> Set Periode</button>
         </div>
     </form>
 </div>
@@ -49,7 +49,6 @@
             </thead>
             <?php
             $q = esc_field(get('q'));
-            var_dump($PERIODE);
             $rows = $db->get_results("SELECT * FROM tb_kriteria WHERE nama_kriteria LIKE '%$q%' and id_periode = '$PERIODE' ORDER BY kode_kriteria");
             $no = 0;
             // var_dump($rows);

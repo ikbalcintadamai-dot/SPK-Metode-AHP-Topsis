@@ -2,4 +2,4 @@
 $config["server"]='localhost';
 $config["username"]='root';
 $config["password"]='';
-$config["database_name"]='trial2';
+$config["database_name"]='ikbalsql';

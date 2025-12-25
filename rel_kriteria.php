@@ -133,8 +133,17 @@ foreach ($rows as $row) {
                 endforeach;
                 ?>
             </tbody>
-
         </table>
     </div>
+</div>
 
+<div class="panel panel-default" style="width: 30%;">
+    <div class="panel-heading">
+        <h3 class="panel-title">Keterangan</h3>
+    </div>
+    <div class="panel-body">
+        <?php foreach ($criterias as $key => $value): ?>
+            <p><?= $key ?>: <?= $value ?></p>
+        <?php endforeach ?>
+    </div>
 </div>
