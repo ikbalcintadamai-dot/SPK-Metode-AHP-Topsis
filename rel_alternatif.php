@@ -14,7 +14,7 @@ $q = is_null(get('q')) ? '' : get('q');
 $rows = $db->get_results("
     SELECT * FROM tb_alternatif 
     WHERE nama_alternatif LIKE '%$q%' 
-      AND id_periode = '$PERIODE'
+    AND id_periode = '$PERIODE'
     ORDER BY kode_alternatif
 ");
 
@@ -26,7 +26,7 @@ foreach ($rows as $alt) {
         SELECT COUNT(*) 
         FROM tb_rel_alternatif 
         WHERE kode_alternatif='$alt->kode_alternatif' 
-          AND id_periode='$PERIODE'
+        AND id_periode='$PERIODE'
     ");
 
     if (!$cek) {
@@ -104,7 +104,7 @@ $data = TOPSIS_get_hasil_analisa();
                     <th>Kode</th>
                     <th>Nama Kandidat</th>
                     <?php
-                        $heads = $db->get_results("SELECT nama_kriteria, kode_kriteria FROM tb_kriteria WHERE id_periode = '$PERIODE'");
+                        $heads = $db->get_results("SELECT nama_kriteria, kode_kriteria FROM tb_kriteria WHERE id_periode = '$PERIODE' ORDER BY kode_kriteria ASC");
                         if ($heads > 0) :
                             foreach ($heads as $head) {
                             echo "<th>$head->nama_kriteria ($head->kode_kriteria)</th>";
@@ -130,7 +130,6 @@ $data = TOPSIS_get_hasil_analisa();
                             <td><?= $row->nama_alternatif ?></td>
                             <?php
                             if (isset($data[$row->kode_alternatif])) {
-                                
                                 foreach ($data[$row->kode_alternatif] as $key => $val) {
                                     echo "<td>$val</td>";
                                 }
@@ -140,7 +139,7 @@ $data = TOPSIS_get_hasil_analisa();
                             ?>
                             <td>
                                 <a class="btn btn-xs btn-warning" 
-                                   href="?m=rel_alternatif_ubah&ID=<?= $row->kode_alternatif ?>&periode=<?= $PERIODE ?>">
+                                    href="?m=rel_alternatif_ubah&ID=<?= $row->kode_alternatif ?>&periode=<?= $PERIODE ?>">
                                     <span class="glyphicon glyphicon-edit"></span> Ubah
                                 </a>
                             </td>
