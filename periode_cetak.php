@@ -1,5 +1,4 @@
 <h1>Periode</h1>
-<small>Periode <?= get('periode') ?></small>
 <table>
     <thead>
         <tr>
@@ -10,7 +9,7 @@
     </thead>
     <?php
     $q = esc_field(get('q'));
-    $rows = $db->get_results("SELECT * FROM tb_periode WHERE (nama LIKE '%$q%' or tahun LIKE '%$q%' ) ORDER BY tahun");
+    $rows = $db->get_results("SELECT * FROM periode WHERE (nama LIKE '%$q%' or tahun LIKE '%$q%' ) ORDER BY tahun");
     $no = 0;
     foreach ($rows as $row) : ?>
         <tr>

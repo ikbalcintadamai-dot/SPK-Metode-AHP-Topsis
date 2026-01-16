@@ -2,20 +2,19 @@
 // Ambil periode dari parameter GET, jika tidak ada ambil periode terbaru
 $PERIODE = get('periode');
 if (!$PERIODE) {
-    $PERIODE = $db->get_var("SELECT id_periode FROM tb_periode ORDER BY id_periode DESC LIMIT 1");
+    $PERIODE = $db->get_var("SELECT id_periode FROM periode ORDER BY id_periode DESC LIMIT 1");
 }
-
-
 
 // Ambil kata kunci pencarian jika ada
 $q = is_null(get('q')) ? '' : get('q');
 
 // Ambil daftar alternatif berdasarkan PERIODE
 $rows = $db->get_results("
-    SELECT * FROM tb_alternatif 
-    WHERE nama_alternatif LIKE '%$q%' 
-      AND id_periode = '$PERIODE'
-    ORDER BY kode_alternatif
+    SELECT a.kode_alternatif, t.nama AS nama_alternatif
+    FROM alternatif a
+    INNER JOIN tahanan t ON t.kode_tahanan = a.kode_tahanan
+    WHERE t.nama LIKE '%$q%' AND a.id_periode = '$PERIODE'
+    ORDER BY a.kode_alternatif
 ");
 
 // ============================================
@@ -23,26 +22,25 @@ $rows = $db->get_results("
 // ============================================
 foreach ($rows as $alt) {
     $cek = $db->get_var("
-        SELECT COUNT(*) 
-        FROM tb_rel_alternatif 
-        WHERE kode_alternatif='$alt->kode_alternatif' 
-          AND id_periode='$PERIODE'
+        SELECT COUNT(*) FROM penilaian p
+        INNER JOIN skema_kriteria sk ON sk.id_skema = p.id_skema
+        WHERE p.kode_alternatif='$alt->kode_alternatif' AND sk.id_periode='$PERIODE'
     ");
 
     if (!$cek) {
-        // Ambil semua kriteria untuk periode aktif
-        $kriterias = $db->get_results("
-            SELECT kode_kriteria 
-            FROM tb_kriteria 
+        // Ambil semua skema kriteria untuk periode aktif
+        $skemas = $db->get_results("
+            SELECT id_skema 
+            FROM skema_kriteria 
             WHERE id_periode ='$PERIODE'
         ");
 
-        foreach ($kriterias as $k) {
+        foreach ($skemas as $sk) {
             $db->query("
-                INSERT INTO tb_rel_alternatif 
-                    (kode_alternatif, kode_kriteria, nilai, id_periode)
+                INSERT INTO penilaian 
+                    (kode_alternatif, id_skema, nilai)
                 VALUES 
-                    ('$alt->kode_alternatif', '$k->kode_kriteria', 0, '$PERIODE')
+                    ('$alt->kode_alternatif', '$sk->id_skema', 0)
             ");
         }
     }
@@ -57,7 +55,7 @@ $data = TOPSIS_get_hasil_analisa();
     <h1>Nilai Bobot Alternatif</h1>
     <form class="form-inline" action="" method="get">
         <?php
-        $periodes = $db->get_results("SELECT * FROM tb_periode ORDER BY id_periode");
+        $periodes = $db->get_results("SELECT * FROM periode ORDER BY id_periode");
         ?>
         <input type="hidden" name="m" value="<?= get('m') ?>">
         <div class="form-group">
@@ -104,7 +102,7 @@ $data = TOPSIS_get_hasil_analisa();
                     <th>Kode</th>
                     <th>Nama Kandidat</th>
                     <?php
-                        $heads = $db->get_var("SELECT COUNT(*) FROM tb_kriteria WHERE id_periode = '$PERIODE'");
+                        $heads = $db->get_var("SELECT COUNT(*) FROM skema_kriteria WHERE id_periode = '$PERIODE'");
                         if ($heads > 0) :
                             for ($a = 1; $a <= $heads; $a++) {
                             echo "<th>C$a</th>";
@@ -119,7 +117,6 @@ $data = TOPSIS_get_hasil_analisa();
 
             <tbody>
                 <?php
-                $alternaif = $db->query("SELECT * FROM tb_rel_alternatif");
                 if (!$rows) {
                     echo "<tr><td colspan='10' class='text-center'>Tidak ada data alternatif untuk periode ini.</td></tr>";
                 } else {
@@ -172,7 +169,7 @@ $data = TOPSIS_get_hasil_analisa();
 9,10,10,9</pre>
 
                     <input type="file"
-                           name="file_csv"
+                           name="file"
                            class="form-control"
                            accept=".csv"
                            required>

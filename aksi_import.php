@@ -26,12 +26,18 @@ foreach ($csv as $row) {
     $nama = esc_field($row[1]);
     $kasus = esc_field($row[2]);
 
-    // INSERT tanpa modifikasi apapun
+    // 1. Cek atau insert ke tabel tahanan
+    $existingTahanan = $db->get_row("SELECT * FROM tahanan WHERE kode_tahanan='$kode'");
+    if (!$existingTahanan) {
+        $db->query("INSERT INTO tahanan (kode_tahanan, nama, kasus) VALUES ('$kode', '$nama', '$kasus')");
+    }
+
+    // 2. Insert ke tabel alternatif
     $sql = "
-        INSERT INTO tb_alternatif
-        (kode_alternatif, nama_alternatif, kasus, id_periode, tahun, rank, total)
+        INSERT INTO alternatif
+        (kode_alternatif, kode_tahanan, id_periode)
         VALUES
-        ('$kode', '$nama', '$kasus', '$PERIODE', '', 0, 0)
+        ('$kode', '$kode', '$PERIODE')
     ";
 
     $result = $db->query($sql);
@@ -41,6 +47,13 @@ foreach ($csv as $row) {
              <b>SQL:</b><br>$sql<br><br>
              <b>Pesan DB:</b> " . $db->get_results("SELECT 1"));
     }
+
+    // 3. Insert penilaian untuk semua skema kriteria
+    $db->query("
+        INSERT INTO penilaian (kode_alternatif, id_skema, nilai)
+        SELECT '$kode', sk.id_skema, 0
+        FROM skema_kriteria sk WHERE sk.id_periode='$PERIODE'
+    ");
 }
 
 header("Location: index.php?m=alternatif&periode=$PERIODE");

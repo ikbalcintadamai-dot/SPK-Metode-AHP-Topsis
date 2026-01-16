@@ -35,9 +35,8 @@
             <?php
             $q = esc_field(get('q'));
 
-            // PERBAIKAN: gunakan id_periode sebagai primary key
             $rows = $db->get_results("
-                SELECT * FROM tb_periode
+                SELECT * FROM periode
                 WHERE (nama LIKE '%$q%' OR tahun LIKE '%$q%')
                 ORDER BY id_periode DESC
             ");
@@ -48,13 +47,11 @@
                     <td><?= $row->nama ?></td>
                     <td><?= $row->keterangan ?></td>
                     <td>
-                        <!-- PERBAIKAN: gunakan id_periode untuk edit -->
                         <a class="btn btn-xs btn-warning"
                             href="?m=periode_ubah&id_periode=<?= $row->id_periode ?>">
                             <span class="glyphicon glyphicon-edit"></span>
                         </a>
 
-                        <!-- PERBAIKAN: gunakan id_periode untuk hapus -->
                         <a class="btn btn-xs btn-danger"
                            href="aksi.php?act=periode_hapus&id_periode=<?= $row->id_periode ?>"
                            onclick="return confirm('Hapus data?')">

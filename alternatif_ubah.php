@@ -1,9 +1,11 @@
 <?php
-// Ambil alternatif berdasarkan kode + periode
+// Ambil alternatif dengan JOIN ke tahanan
 $row = $db->get_row("
-    SELECT * FROM tb_alternatif 
-    WHERE kode_alternatif='" . get('ID') . "' 
-    AND id_periode='$PERIODE'
+    SELECT a.kode_alternatif, t.nama AS nama_alternatif, t.kasus AS jabatan
+    FROM alternatif a 
+    INNER JOIN tahanan t ON t.kode_tahanan = a.kode_tahanan
+    WHERE a.kode_alternatif='" . get('ID') . "' 
+    AND a.id_periode='$PERIODE'
 ");
 ?>
 <div class="page-header">
@@ -24,7 +26,7 @@ $row = $db->get_row("
             </div>
 
             <div class="form-group">
-                <label>Jabatan</label>
+                <label>Kasus</label>
                 <textarea class="form-control" name="jabatan"><?= $row->jabatan ?></textarea>
             </div>
 

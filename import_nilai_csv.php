@@ -24,7 +24,7 @@ $header = fgetcsv($file);
 // ===============================
 $alternatif = $db->get_results("
     SELECT kode_alternatif 
-    FROM tb_alternatif 
+    FROM alternatif 
     WHERE id_periode = '$PERIODE'
     ORDER BY kode_alternatif
 ");
@@ -34,16 +34,16 @@ if (!$alternatif) {
 }
 
 // ===============================
-// AMBIL KRITERIA (URUTAN FIX)
+// AMBIL SKEMA KRITERIA (URUTAN FIX)
 // ===============================
-$kriteria = $db->get_results("
-    SELECT kode_kriteria 
-    FROM tb_kriteria 
+$skemas = $db->get_results("
+    SELECT id_skema, kode_kriteria 
+    FROM skema_kriteria 
     WHERE id_periode = '$PERIODE'
     ORDER BY kode_kriteria
 ");
 
-if (!$kriteria) {
+if (!$skemas) {
     die('Kriteria belum tersedia');
 }
 
@@ -69,19 +69,18 @@ for ($i = 0; $i < count($alternatif); $i++) {
     $kode_alt = $alternatif[$i]->kode_alternatif;
     $nilai_csv = $csv_rows[$i];
 
-    for ($j = 0; $j < count($kriteria); $j++) {
+    for ($j = 0; $j < count($skemas); $j++) {
 
         if (!isset($nilai_csv[$j])) continue;
 
         $nilai = floatval($nilai_csv[$j]);
-        $kode_kri = $kriteria[$j]->kode_kriteria;
+        $id_skema = $skemas[$j]->id_skema;
 
         $db->query("
-            UPDATE tb_rel_alternatif 
+            UPDATE penilaian 
             SET nilai = '$nilai'
             WHERE kode_alternatif = '$kode_alt'
-              AND kode_kriteria = '$kode_kri'
-              AND id_periode = '$PERIODE'
+              AND id_skema = '$id_skema'
         ");
     }
 }

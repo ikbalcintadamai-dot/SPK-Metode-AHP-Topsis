@@ -11,7 +11,7 @@ if ($act == 'login') {
     $user = esc_field($_POST['user']);
     $pass = esc_field($_POST['pass']);
 
-    $row = $db->get_row("SELECT * FROM tb_user WHERE user='$user' AND pass='$pass'");
+    $row = $db->get_row("SELECT * FROM user WHERE user='$user' AND pass='$pass'");
     if ($row) {
         $_SESSION['login'] = $row->user;
         $_SESSION['level'] = strtolower($row->level);
@@ -30,7 +30,7 @@ elseif ($mod == 'password') {
     $pass2 = $_POST['pass2'];
     $pass3 = $_POST['pass3'];
 
-    $row = $db->get_row("SELECT * FROM tb_user 
+    $row = $db->get_row("SELECT * FROM user 
         WHERE user='{$_SESSION['login']}' AND pass='$pass1'");
 
     if ($pass1 == '' || $pass2 == '' || $pass3 == '')
@@ -40,7 +40,7 @@ elseif ($mod == 'password') {
     elseif ($pass2 != $pass3)
         print_msg('Password baru dan konfirmasi tidak sama.');
     else {
-        $db->query("UPDATE tb_user SET pass='$pass2' WHERE user='{$_SESSION['login']}'");
+        $db->query("UPDATE user SET pass='$pass2' WHERE user='{$_SESSION['login']}'");
         print_msg('Password berhasil diubah.', 'success');
     }
 }
@@ -62,26 +62,30 @@ elseif ($mod == 'alternatif_tambah') {
     $nama = esc_field($_POST['nama']);
     $jabatan = esc_field($_POST['jabatan']);
 
-    $periode = $db->get_row("SELECT tahun FROM tb_periode WHERE id_periode='$PERIODE'");
-    $tahun = $periode->tahun;
-
     if ($kode == '' || $nama == '')
         print_msg("Field bertanda * tidak boleh kosong!");
-    elseif ($db->get_row("SELECT 1 FROM tb_alternatif 
+    elseif ($db->get_row("SELECT 1 FROM alternatif 
         WHERE kode_alternatif='$kode' AND id_periode='$PERIODE'"))
         print_msg("Kode alternatif sudah ada!");
     else {
 
+        // 1. Cek atau insert ke tabel tahanan
+        $existingTahanan = $db->get_row("SELECT * FROM tahanan WHERE kode_tahanan='$kode'");
+        if (!$existingTahanan) {
+            $db->query("INSERT INTO tahanan (kode_tahanan, nama, kasus) VALUES ('$kode', '$nama', '$jabatan')");
+        }
+
+        // 2. Insert ke tabel alternatif
         $db->query("
-            INSERT INTO tb_alternatif (tahun, kode_alternatif, nama_alternatif, jabatan, id_periode)
-            VALUES ('$tahun', '$kode', '$nama', '$jabatan', '$PERIODE')
+            INSERT INTO alternatif (kode_alternatif, kode_tahanan, id_periode)
+            VALUES ('$kode', '$kode', '$PERIODE')
         ");
 
+        // 3. Insert ke tabel penilaian (untuk setiap skema kriteria pada periode ini)
         $db->query("
-            INSERT INTO tb_rel_alternatif (tahun, kode_alternatif, kode_kriteria, nilai, id_periode)
-            SELECT '$tahun', '$kode', k.kode_kriteria, 0, '$PERIODE'
-            FROM tb_kriteria k
-            WHERE k.id_periode='$PERIODE'
+            INSERT INTO penilaian (kode_alternatif, id_skema, nilai)
+            SELECT '$kode', sk.id_skema, 0
+            FROM skema_kriteria sk WHERE sk.id_periode='$PERIODE'
         ");
 
         redirect_js("index.php?m=alternatif&periode=$PERIODE");
@@ -101,12 +105,15 @@ elseif ($mod == 'alternatif_ubah') {
         print_msg("Nama tidak boleh kosong!");
     else {
 
-        $db->query("
-            UPDATE tb_alternatif
-            SET nama_alternatif='$nama', jabatan='$jabatan'
-            WHERE kode_alternatif='" . esc_field(get('ID')) . "'
-              AND id_periode='$PERIODE'
-        ");
+        // Dapatkan kode_tahanan dari alternatif
+        $alt = $db->get_row("SELECT kode_tahanan FROM alternatif WHERE kode_alternatif='".esc_field(get('ID'))."' AND id_periode='$PERIODE'");
+        if ($alt) {
+            $db->query("
+                UPDATE tahanan
+                SET nama='$nama', kasus='$jabatan'
+                WHERE kode_tahanan='{$alt->kode_tahanan}'
+            ");
+        }
 
         redirect_js("index.php?m=alternatif&periode=$PERIODE");
     }
@@ -119,109 +126,15 @@ elseif ($act == 'alternatif_hapus') {
 
     $id = esc_field(get('ID'));
 
-    $db->query("DELETE FROM tb_alternatif 
-                WHERE kode_alternatif='$id' AND id_periode='$PERIODE'");
-
-    $db->query("DELETE FROM tb_rel_alternatif 
-                WHERE kode_alternatif='$id' AND id_periode='$PERIODE'");
+    // Foreign Key dengan ON DELETE CASCADE akan menangani penilaian
+    $db->query("DELETE FROM alternatif WHERE kode_alternatif='$id' AND id_periode='$PERIODE'");
 
     redirect_js("index.php?m=alternatif&periode=$PERIODE");
 }
 
 /* ============================================================
- *  ALTERNATIF IMPORT CSV (diperbaiki)
- *  Format CSV yang diharapkan:
- *  kode,nama,jabatan,tahun,id_periode
- *  - id_periode boleh dikosongkan => fallback ke $PERIODE
+ *  ALTERNATIF IMPORT CSV
  * ============================================================ */
-// elseif ($act == 'import_alternatif') {
-
-//     if (!isset($_FILES['file']['tmp_name']) || $_FILES['file']['tmp_name'] == '') {
-//         echo "File tidak ditemukan!";
-//         exit;
-//     }
-
-//     $file = $_FILES['file']['tmp_name'];
-
-//     if (($handle = fopen($file, "r")) !== FALSE) {
-
-//         // Baca header (jika ada). Jika CSV tidak memiliki header, header akan berisi baris pertama.
-//         $header = fgetcsv($handle, 1000, ",");
-
-//         $success = 0;
-//         $failed = 0;
-//         $line = 1;
-
-//         while (($data = fgetcsv($handle, 1000, ",")) !== FALSE) {
-//             $line++;
-
-//             // Pastikan index aman sebelum baca
-//             $kode    = isset($data[0]) ? esc_field(trim($data[0])) : '';
-//             $nama    = isset($data[1]) ? esc_field(trim($data[1])) : '';
-//             $jabatan = isset($data[2]) ? esc_field(trim($data[2])) : '';
-//             $tahun   = isset($data[3]) ? esc_field(trim($data[3])) : '';
-//             $periodeX = (isset($data[4]) && trim($data[4]) !== '') ? esc_field(trim($data[4])) : $PERIODE;
-
-//             // Hapus BOM jika ada di kolom pertama
-//             $kode = preg_replace('/^\xEF\xBB\xBF/', '', $kode);
-
-//             // Validasi minimal
-//             if ($kode === '' || $nama === '') {
-//                 $failed++;
-//                 // optional: log error untuk debugging
-//                 // error_log("Import baris $line gagal: kode atau nama kosong.");
-//                 continue;
-//             }
-
-//             // Cek duplikasi (kode + periode)
-//             $cek = $db->get_row("SELECT 1 FROM tb_alternatif
-//                 WHERE kode_alternatif='$kode' AND id_periode='$periodeX'");
-
-//             if ($cek) {
-//                 $failed++;
-//                 continue;
-//             }
-
-//             // Jika tahun kosong, ambil dari tb_periode (jika ada)
-//             if ($tahun === '') {
-//                 $p = $db->get_row("SELECT tahun FROM tb_periode WHERE id_periode='$periodeX'");
-//                 $tahun = $p ? $p->tahun : '';
-//             }
-
-//             // Insert alternatif
-//             $ins = $db->query("
-//                 INSERT INTO tb_alternatif (tahun, kode_alternatif, nama_alternatif, jabatan, id_periode)
-//                 VALUES ('$tahun', '$kode', '$nama', '$jabatan', '$periodeX')
-//             ");
-
-//             if ($ins) {
-//                 // Insert relasi alternatif terhadap semua kriteria periode tersebut
-//                 $db->query("
-//                     INSERT INTO tb_rel_alternatif (tahun, kode_alternatif, kode_kriteria, nilai, id_periode)
-//                     SELECT '$tahun', '$kode', k.kode_kriteria, 0, '$periodeX'
-//                     FROM tb_kriteria k
-//                     WHERE k.id_periode='$periodeX'
-//                 ");
-//                 $success++;
-//             } else {
-//                 $failed++;
-//                 // optional: error_log("Insert gagal pada baris $line untuk kode $kode");
-//             }
-//         }
-
-//         fclose($handle);
-
-//         echo "
-//             <script>
-//                 alert('Import selesai! Berhasil: $success | Gagal: $failed');
-//                 window.location='index.php?m=alternatif&periode=$PERIODE';
-//             </script>
-//         ";
-//     } else {
-//         echo "Tidak bisa membuka file CSV.";
-//         exit;
-//     }
-// }
 elseif ($act == 'import_alternatif') {
 
     if (!isset($_FILES['file']['tmp_name']) || $_FILES['file']['tmp_name'] == '') {
@@ -257,8 +170,7 @@ elseif ($act == 'import_alternatif') {
 
             $kode     = esc_field(trim($data[0]));
             $nama     = esc_field(trim($data[1]));
-            $kasus    = esc_field(trim($data[2])); // simpan ke kolom jabatan
-            $tahun    = esc_field(trim($data[3]));
+            $kasus    = esc_field(trim($data[2]));
             $periodeX = esc_field(trim($data[4])) !== "" ? esc_field(trim($data[4])) : $PERIODE;
 
             // Hilangkan BOM di kolom pertama
@@ -271,7 +183,7 @@ elseif ($act == 'import_alternatif') {
             }
 
             // Cek duplikasi
-            $cek = $db->get_row("SELECT 1 FROM tb_alternatif
+            $cek = $db->get_row("SELECT 1 FROM alternatif
                 WHERE kode_alternatif='$kode' AND id_periode='$periodeX'");
 
             if ($cek) {
@@ -279,26 +191,25 @@ elseif ($act == 'import_alternatif') {
                 continue;
             }
 
-            // Jika tahun kosong → ambil dari tb_periode
-            if ($tahun === "") {
-                $p = $db->get_row("SELECT tahun FROM tb_periode WHERE id_periode='$periodeX'");
-                $tahun = $p ? $p->tahun : "";
+            // 1. Cek atau insert ke tabel tahanan
+            $existingTahanan = $db->get_row("SELECT * FROM tahanan WHERE kode_tahanan='$kode'");
+            if (!$existingTahanan) {
+                $db->query("INSERT INTO tahanan (kode_tahanan, nama, kasus) VALUES ('$kode', '$nama', '$kasus')");
             }
 
-            // INSERT DATA ALTERNATIF
+            // 2. Insert ke tabel alternatif
             $ins = $db->query("
-                INSERT INTO tb_alternatif (tahun, kode_alternatif, nama_alternatif, jabatan, id_periode)
-                VALUES ('$tahun', '$kode', '$nama', '$kasus', '$periodeX')
+                INSERT INTO alternatif (kode_alternatif, kode_tahanan, id_periode)
+                VALUES ('$kode', '$kode', '$periodeX')
             ");
 
             if ($ins) {
 
-                // INSERT RELASI KE SEMUA KRITERIA
+                // 3. Insert penilaian untuk semua skema kriteria
                 $db->query("
-                    INSERT INTO tb_rel_alternatif (tahun, kode_alternatif, kode_kriteria, nilai, id_periode)
-                    SELECT '$tahun', '$kode', k.kode_kriteria, 0, '$periodeX'
-                    FROM tb_kriteria k
-                    WHERE k.id_periode='$periodeX'
+                    INSERT INTO penilaian (kode_alternatif, id_skema, nilai)
+                    SELECT '$kode', sk.id_skema, 0
+                    FROM skema_kriteria sk WHERE sk.id_periode='$periodeX'
                 ");
 
                 $success++;
@@ -330,40 +241,45 @@ elseif ($mod == 'kriteria_tambah') {
     $nama = esc_field($_POST['nama']);
     $atribut = esc_field($_POST['atribut']);
 
-    $periode = $db->get_row("SELECT tahun FROM tb_periode WHERE id_periode='$PERIODE'");
-    $tahun = $periode->tahun;
-
     if ($kode == '' || $nama == '' || $atribut == '')
         print_msg("Field bertanda * tidak boleh kosong!");
-    elseif ($db->get_row("SELECT 1 FROM tb_kriteria 
+    elseif ($db->get_row("SELECT 1 FROM skema_kriteria 
         WHERE kode_kriteria='$kode' AND id_periode='$PERIODE'"))
         print_msg("Kode kriteria sudah ada!");
     else {
 
+        // 1. Cek atau insert ke tabel kriteria (master data)
+        $existingKriteria = $db->get_row("SELECT * FROM kriteria WHERE kode_kriteria='$kode'");
+        if (!$existingKriteria) {
+            $db->query("INSERT INTO kriteria (kode_kriteria, nama_kriteria) VALUES ('$kode', '$nama')");
+        }
+
+        // 2. Insert ke tabel skema_kriteria
         $db->query("
-            INSERT INTO tb_kriteria (tahun, kode_kriteria, nama_kriteria, atribut, id_periode)
-            VALUES ('$tahun', '$kode', '$nama', '$atribut', '$PERIODE')
+            INSERT INTO skema_kriteria (id_periode, kode_kriteria, atribute)
+            VALUES ('$PERIODE', '$kode', '$atribut')
+        ");
+        $newSkemaId = $db->insert_id;
+
+        // 3. Insert ke nilai_kriteria (matriks AHP)
+        $db->query("
+            INSERT INTO nilai_kriteria (kode_kriteria1, kode_kriteria2, nilai)
+            SELECT '$kode', sk.kode_kriteria, 1
+            FROM skema_kriteria sk
+            WHERE sk.id_periode='$PERIODE'
+        ");
+        $db->query("
+            INSERT INTO nilai_kriteria (kode_kriteria1, kode_kriteria2, nilai)
+            SELECT sk.kode_kriteria, '$kode', 1
+            FROM skema_kriteria sk
+            WHERE sk.id_periode='$PERIODE' AND sk.kode_kriteria <> '$kode'
         ");
 
+        // 4. Insert penilaian untuk semua alternatif
         $db->query("
-            INSERT INTO tb_rel_kriteria (tahun, ID1, ID2, nilai, id_periode)
-            SELECT '$tahun', '$kode', k.kode_kriteria, 1, '$PERIODE'
-            FROM tb_kriteria k
-            WHERE k.id_periode='$PERIODE'
-        ");
-
-        $db->query("
-            INSERT INTO tb_rel_kriteria (tahun, ID1, ID2, nilai, id_periode)
-            SELECT '$tahun', k.kode_kriteria, '$kode', 1, '$PERIODE'
-            FROM tb_kriteria k
-            WHERE k.id_periode='$PERIODE'
-        ");
-
-        $db->query("
-            INSERT INTO tb_rel_alternatif (tahun, kode_alternatif, kode_kriteria, nilai, id_periode)
-            SELECT '$tahun', a.kode_alternatif, '$kode', 0, '$PERIODE'
-            FROM tb_alternatif a
-            WHERE a.id_periode='$PERIODE'
+            INSERT INTO penilaian (kode_alternatif, id_skema, nilai)
+            SELECT a.kode_alternatif, '$newSkemaId', 0
+            FROM alternatif a WHERE a.id_periode='$PERIODE'
         ");
 
         redirect_js("index.php?m=kriteria&periode=$PERIODE");
@@ -382,16 +298,15 @@ elseif ($mod == 'kriteria_ubah') {
 
     if ($kode == '' || $nama == '' || $atribut == '')
         print_msg("Field bertanda * tidak boleh kosong!");
-    elseif ($db->get_row("SELECT 1 FROM tb_kriteria 
+    elseif ($db->get_row("SELECT 1 FROM skema_kriteria 
         WHERE kode_kriteria='$kode' AND id_periode='$PERIODE' AND kode_kriteria<>'$old'"))
         print_msg("Kode sudah digunakan!");
     else {
 
-        $db->query("
-            UPDATE tb_kriteria
-            SET kode_kriteria='$kode', nama_kriteria='$nama', atribut='$atribut'
-            WHERE kode_kriteria='$old' AND id_periode='$PERIODE'
-        ");
+        // Update tabel kriteria (master)
+        $db->query("UPDATE kriteria SET kode_kriteria='$kode', nama_kriteria='$nama' WHERE kode_kriteria='$old'");
+        // Update tabel skema_kriteria (atribut)
+        $db->query("UPDATE skema_kriteria SET kode_kriteria='$kode', atribute='$atribut' WHERE kode_kriteria='$old' AND id_periode='$PERIODE'");
 
         redirect_js("index.php?m=kriteria&periode=$PERIODE");
     }
@@ -404,21 +319,14 @@ elseif ($act == 'kriteria_hapus') {
 
     $id = esc_field(get('ID'));
 
-    $db->query("DELETE FROM tb_kriteria 
-                WHERE kode_kriteria='$id' AND id_periode='$PERIODE'");
-
-    $db->query("DELETE FROM tb_rel_kriteria 
-                WHERE id_periode='$PERIODE' 
-                  AND (ID1='$id' OR ID2='$id')");
-
-    $db->query("DELETE FROM tb_rel_alternatif 
-                WHERE kode_kriteria='$id' AND id_periode='$PERIODE'");
+    // FK CASCADE akan menangani penilaian dan nilai_kriteria
+    $db->query("DELETE FROM skema_kriteria WHERE kode_kriteria='$id' AND id_periode='$PERIODE'");
 
     redirect_js("index.php?m=kriteria&periode=$PERIODE");
 }
 
 /* ============================================================
- *  UPDATE RELASI ALTERNATIF
+ *  UPDATE RELASI ALTERNATIF (PENILAIAN)
  * ============================================================ */
 elseif ($mod == 'rel_alternatif_ubah') {
 
@@ -432,10 +340,9 @@ elseif ($mod == 'rel_alternatif_ubah') {
             $nilai = esc_field($value);
 
             $db->query("
-                UPDATE tb_rel_alternatif
+                UPDATE penilaian
                 SET nilai='$nilai'
-                WHERE ID='$ID' 
-                  AND id_periode='$periode'
+                WHERE id_penilaian='$ID'
             ");
         }
     }
@@ -456,17 +363,8 @@ elseif ($mod == 'rel_kriteria') {
         print_msg("Jika kriteria sama, nilai harus = 1.");
     else {
 
-        $db->query("
-            UPDATE tb_rel_kriteria
-            SET nilai='$nilai'
-            WHERE ID1='$ID1' AND ID2='$ID2' AND id_periode='$PERIODE'
-        ");
-
-        $db->query("
-            UPDATE tb_rel_kriteria
-            SET nilai=1/$nilai
-            WHERE ID1='$ID2' AND ID2='$ID1' AND id_periode='$PERIODE'
-        ");
+        $db->query("UPDATE nilai_kriteria SET nilai='$nilai' WHERE kode_kriteria1='$ID1' AND kode_kriteria2='$ID2'");
+        $db->query("UPDATE nilai_kriteria SET nilai=1/$nilai WHERE kode_kriteria1='$ID2' AND kode_kriteria2='$ID1'");
 
         print_msg("Nilai berhasil diubah.", "success");
     }
@@ -486,7 +384,7 @@ elseif ($mod == 'periode_tambah') {
     else {
 
         $db->query("
-            INSERT INTO tb_periode (tahun, nama, keterangan)
+            INSERT INTO periode (tahun, nama, keterangan)
             VALUES ('$tahun', '$nama', '$keterangan')
         ");
 
@@ -509,7 +407,7 @@ elseif ($mod == 'periode_ubah') {
     else {
 
         $db->query("
-            UPDATE tb_periode
+            UPDATE periode
             SET tahun='$tahun', nama='$nama', keterangan='$keterangan'
             WHERE id_periode='$id'
         ");
@@ -525,12 +423,13 @@ elseif ($act == 'periode_hapus') {
 
     $id = esc_field(get('id_periode'));
 
-    $db->query("DELETE FROM tb_periode WHERE id_periode='$id'");
+    $db->query("DELETE FROM periode WHERE id_periode='$id'");
 
     redirect_js("index.php?m=periode");
 }
+
 /* ============================================================
- *  import nilai alternatif
+ *  IMPORT NILAI ALTERNATIF (CSV)
  * ============================================================ */
 elseif ($act == 'import_nilai_csv') {
 
@@ -547,15 +446,15 @@ elseif ($act == 'import_nilai_csv') {
         // ambil semua alternatif berdasarkan periode
         $alternatifs = $db->get_results("
             SELECT kode_alternatif 
-            FROM tb_alternatif 
+            FROM alternatif 
             WHERE id_periode = '$periode'
             ORDER BY kode_alternatif
         ");
 
-        // ambil semua kriteria periode aktif
-        $kriterias = $db->get_results("
-            SELECT kode_kriteria 
-            FROM tb_kriteria 
+        // ambil semua skema kriteria periode aktif
+        $skemas = $db->get_results("
+            SELECT id_skema, kode_kriteria 
+            FROM skema_kriteria 
             WHERE id_periode = '$periode'
             ORDER BY kode_kriteria
         ");
@@ -571,15 +470,14 @@ elseif ($act == 'import_nilai_csv') {
 
             $kode_alt = $alternatifs[$baris - 1]->kode_alternatif;
 
-            foreach ($kriterias as $i => $k) {
+            foreach ($skemas as $i => $sk) {
                 $nilai = isset($data[$i]) ? $data[$i] : 0;
 
                 $db->query("
-                    UPDATE tb_rel_alternatif 
+                    UPDATE penilaian 
                     SET nilai = '$nilai'
                     WHERE kode_alternatif = '$kode_alt'
-                      AND kode_kriteria = '{$k->kode_kriteria}'
-                      AND id_periode = '$periode'
+                      AND id_skema = '{$sk->id_skema}'
                 ");
             }
 
@@ -589,7 +487,7 @@ elseif ($act == 'import_nilai_csv') {
         fclose($handle);
     }
 
-    header("location:index.php?m=rel_alternatif&period=$periode");
+    header("location:index.php?m=rel_alternatif&periode=$periode");
 }
 
 

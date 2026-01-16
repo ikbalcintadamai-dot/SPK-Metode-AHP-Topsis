@@ -2,7 +2,7 @@
     <h1>Kriteria</h1>
     <form class="form-inline" action="" method="get">
         <?php
-        $periodes = $db->get_results("SELECT * FROM tb_periode ORDER BY tahun");
+        $periodes = $db->get_results("SELECT * FROM periode ORDER BY tahun");
 
         ?>
         <input type="hidden" name="m" value="<?= get('m') ?>">
@@ -14,7 +14,7 @@
             </select>
         </div>
         <div class="form-group">
-            <button class="btn btn-primary" type="submit"><span class="glyphicon glyphicon-list-alt"></span> Set Peride</button>
+            <button class="btn btn-primary" type="submit"><span class="glyphicon glyphicon-list-alt"></span> Set Periode</button>
         </div>
     </form>
 </div>
@@ -49,10 +49,14 @@
             </thead>
             <?php
             $q = esc_field(get('q'));
-            var_dump($PERIODE);
-            $rows = $db->get_results("SELECT * FROM tb_kriteria WHERE nama_kriteria LIKE '%$q%' and id_periode = '$PERIODE' ORDER BY kode_kriteria");
+            $rows = $db->get_results("
+                SELECT k.kode_kriteria, k.nama_kriteria, sk.atribute AS atribut
+                FROM skema_kriteria sk
+                INNER JOIN kriteria k ON k.kode_kriteria = sk.kode_kriteria
+                WHERE k.nama_kriteria LIKE '%$q%' AND sk.id_periode = '$PERIODE'
+                ORDER BY k.kode_kriteria
+            ");
             $no = 0;
-            // var_dump($rows);
             foreach ($rows as $row) : ?>
             
                 <tr>

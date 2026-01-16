@@ -2,7 +2,7 @@
 // Ambil periode aktif
 $PERIODE = get('periode');
 if (!$PERIODE) {
-    $PERIODE = $db->get_var("SELECT id_periode FROM tb_periode ORDER BY id_periode DESC LIMIT 1");
+    $PERIODE = $db->get_var("SELECT id_periode FROM periode ORDER BY id_periode DESC LIMIT 1");
 }
 ?>
 
@@ -10,7 +10,7 @@ if (!$PERIODE) {
     <h1>Nilai Bobot Kriteria</h1>
     <form class="form-inline" action="" method="get">
         <?php
-        $periodes = $db->get_results("SELECT * FROM tb_periode ORDER BY id_periode");
+        $periodes = $db->get_results("SELECT * FROM periode ORDER BY id_periode");
         ?>
         <input type="hidden" name="m" value="<?= get('m') ?>">
         <div class="form-group">
@@ -36,13 +36,14 @@ if (!$PERIODE) {
 // Jika melakukan update nilai
 if ($_POST) include 'aksi.php';
 
-// AMBIL RELASI KRITERIA BERDASARKAN PERIODE
+// AMBIL RELASI KRITERIA BERDASARKAN PERIODE (menggunakan tabel baru)
 $rows = $db->get_results("
-    SELECT k.nama_kriteria, rk.ID1, rk.ID2, rk.nilai
-    FROM tb_rel_kriteria rk 
-        INNER JOIN tb_kriteria k ON k.kode_kriteria = rk.ID1
-    WHERE rk.id_periode = '$PERIODE'
-    ORDER BY rk.ID1, rk.ID2
+    SELECT k.nama_kriteria, nk.kode_kriteria1 AS ID1, nk.kode_kriteria2 AS ID2, nk.nilai
+    FROM nilai_kriteria nk 
+    INNER JOIN kriteria k ON k.kode_kriteria = nk.kode_kriteria1
+    INNER JOIN skema_kriteria sk1 ON sk1.kode_kriteria = nk.kode_kriteria1 AND sk1.id_periode = '$PERIODE'
+    INNER JOIN skema_kriteria sk2 ON sk2.kode_kriteria = nk.kode_kriteria2 AND sk2.id_periode = '$PERIODE'
+    ORDER BY nk.kode_kriteria1, nk.kode_kriteria2
 ");
 
 // FORMAT DATA MENJADI MATRIX

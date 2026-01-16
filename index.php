@@ -102,7 +102,7 @@ if (empty($_SESSION['login']))
 
       if (!in_array($mod, ['periode', 'periode_cetak', 'periode_tambah', 'periode_ubah'])) {
         if (is_null(get('periode'))) {
-          $row = $db->get_row("SELECT * FROM tb_periode order by tahun desc limit 1");
+          $row = $db->get_row("SELECT * FROM periode order by tahun desc limit 1");
           if (is_null($row)) {
             redirect_js("index.php?m=periode");
           } else {
@@ -111,9 +111,9 @@ if (empty($_SESSION['login']))
           die;
         }
 
-        $row = $db->get_row("SELECT * FROM tb_periode WHERE id_periode='" . get('periode') . "'");
+        $row = $db->get_row("SELECT * FROM periode WHERE id_periode='" . get('periode') . "'");
         if (is_null($row)) {
-          $row = $db->get_row("SELECT * FROM tb_periode order by tahun desc limit 1");
+          $row = $db->get_row("SELECT * FROM periode order by tahun desc limit 1");
 
           if (is_null($row)) {
             redirect_js("index.php?m=periode");

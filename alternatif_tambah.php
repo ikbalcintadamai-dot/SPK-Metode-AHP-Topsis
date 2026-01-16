@@ -1,5 +1,5 @@
 <?php
-$periode = $db->get_row("SELECT * FROM tb_periode WHERE id_periode = '$PERIODE'");
+$periode = $db->get_row("SELECT * FROM periode WHERE id_periode = '$PERIODE'");
 
 ?>
 <div class="page-header">
@@ -13,14 +13,14 @@ $periode = $db->get_row("SELECT * FROM tb_periode WHERE id_periode = '$PERIODE'"
             <div class="form-group">
                 <label>Kode <span class="text-danger">*</span></label>
                 <input class="form-control" type="text" name="kode" value="<?= set_value('kode') ?>" />
-                                <input class="form-control" type="hidden" name="id_periode" value="<?= set_value('id_periode') ?>" />
+				<input class="form-control" type="hidden" name="id_periode" value="<?= set_value('id_periode') ?>" />
             </div>
             <div class="form-group">
                 <label>Nama Alternatif <span class="text-danger">*</span></label>
                 <input class="form-control" type="text" name="nama" value="<?= set_value('nama') ?>" />
             </div>
             <div class="form-group">
-                <label>Jabatan</label>
+                <label>Kasus</label>
                 <textarea class="form-control" name="jabatan"><?= set_value('jabatann') ?></textarea>
             </div>
             <div class="form-group">

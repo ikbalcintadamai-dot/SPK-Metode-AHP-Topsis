@@ -2,7 +2,7 @@
     <h1>Tahanan</h1>
     <form class="form-inline" action="" method="get">
         <?php
-        $periodes = $db->get_results("SELECT * FROM tb_periode ORDER BY tahun");
+        $periodes = $db->get_results("SELECT * FROM periode ORDER BY tahun");
         ?>
         <input type="hidden" name="m" value="<?= get('m') ?>">
         <div class="form-group">
@@ -13,7 +13,7 @@
             </select>
         </div>
         <div class="form-group">
-            <button class="btn btn-primary" type="submit"><span class="glyphicon glyphicon-list-alt"></span> Set Peride</button>
+            <button class="btn btn-primary" type="submit"><span class="glyphicon glyphicon-list-alt"></span> Set Periode</button>
         </div>
     </form>
 </div>
@@ -39,9 +39,6 @@
 </a>
 
             </div>
-            <!-- <a class="btn btn-success" href="?m=alternatif_import">
-    <span class="glyphicon glyphicon-upload"></span> Import
-</a> -->
 
         </form>
     </div>
@@ -58,7 +55,13 @@
             </thead>
             <?php
             $q = esc_field(get('q'));
-            $rows = $db->get_results("SELECT * FROM tb_alternatif WHERE (nama_alternatif LIKE '%$q%' and id_periode = $PERIODE) ORDER BY kode_alternatif");
+            $rows = $db->get_results("
+                SELECT a.kode_alternatif, t.nama AS nama_alternatif, t.kasus AS jabatan
+                FROM alternatif a
+                INNER JOIN tahanan t ON t.kode_tahanan = a.kode_tahanan
+                WHERE t.nama LIKE '%$q%' AND a.id_periode = $PERIODE
+                ORDER BY a.kode_alternatif
+            ");
             $no = 0;
 
             foreach ($rows as $row) : ?>
@@ -89,7 +92,7 @@
 
                 <div class="modal-body">
                     <p>Format CSV:</p>
-                    <pre>kode,nama,jabatan,tahun,id_periode</pre>
+                    <pre>kode;nama;kasus;;id_periode</pre>
 
                     <input type="file" name="file" class="form-control" required>
                 </div>

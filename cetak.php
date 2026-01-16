@@ -43,7 +43,7 @@ include 'functions.php';
 
         // Periksa apakah periode tersedia
         if (is_null(get('periode'))) {
-            $row = $db->get_row("SELECT * FROM tb_periode ORDER BY tahun DESC LIMIT 1");
+            $row = $db->get_row("SELECT * FROM periode ORDER BY tahun DESC LIMIT 1");
             if ($row) {
                 redirect_js("cetak.php?m=$mod&periode=$row->id_periode");
             } else {
@@ -54,7 +54,7 @@ include 'functions.php';
 
         // Ambil data periode yang dipilih
         $PERIODE = get('periode');
-        $row = $db->get_row("SELECT * FROM tb_periode WHERE id_periode='$PERIODE'");
+        $row = $db->get_row("SELECT * FROM periode WHERE id_periode='$PERIODE'");
         
         if (!$row) {
             echo "<h1>Periode Tidak Ditemukan</h1>";

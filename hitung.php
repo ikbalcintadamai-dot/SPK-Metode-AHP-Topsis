@@ -7,7 +7,7 @@
     <h1>Perhitungan</h1>
     <form class="form-inline" action="" method="get">
         <?php
-        $periodes = $db->get_results("SELECT * FROM tb_periode ORDER BY tahun");
+        $periodes = $db->get_results("SELECT * FROM periode ORDER BY tahun");
         ?>
         <input type="hidden" name="m" value="<?= get('m') ?>">
         <div class="form-group">
@@ -18,12 +18,16 @@
             </select>
         </div>
         <div class="form-group">
-            <button class="btn btn-primary" type="submit"><span class="glyphicon glyphicon-list-alt"></span> Set Peride</button>
+            <button class="btn btn-primary" type="submit"><span class="glyphicon glyphicon-list-alt"></span> Set Periode</button>
         </div>
     </form>
 </div>
 <?php
-$c = $db->get_results("SELECT * FROM tb_rel_alternatif WHERE nilai>0 and id_periode=$PERIODE");
+$c = $db->get_results("
+    SELECT p.* FROM penilaian p
+    INNER JOIN skema_kriteria sk ON sk.id_skema = p.id_skema
+    WHERE p.nilai > 0 AND sk.id_periode = $PERIODE
+");
 $ALTERNATIF = isset($ALTERNATIF) ? $ALTERNATIF : null;
 if (!$ALTERNATIF || !$KRITERIA) :
     echo "Tampaknya anda belum mengatur alternatif dan kriteria. Silahkan tambahkan minimal 3 alternatif dan 3 kriteria.";
@@ -357,7 +361,21 @@ else :
 
             $no = 1; // Nomor ranking mulai dari 1
             foreach ($pref as $key => $value) {
-                $db->query("UPDATE tb_alternatif SET total='$value', rank='$no' WHERE kode_alternatif='$key'");
+                // Simpan hasil ke tabel hasil
+                $penilaianId = $db->get_var("
+                    SELECT p.id_penilaian FROM penilaian p
+                    INNER JOIN skema_kriteria sk ON sk.id_skema = p.id_skema
+                    WHERE p.kode_alternatif = '$key' AND sk.id_periode = $PERIODE
+                    LIMIT 1
+                ");
+                if ($penilaianId) {
+                    $existingHasil = $db->get_row("SELECT * FROM hasil WHERE id_penilaian = '$penilaianId'");
+                    if ($existingHasil) {
+                        $db->query("UPDATE hasil SET total='$value', peringkat='$no' WHERE id_penilaian = '$penilaianId'");
+                    } else {
+                        $db->query("INSERT INTO hasil (total, peringkat, id_penilaian) VALUES ('$value', '$no', '$penilaianId')");
+                    }
+                }
                 echo "<tr>";
                 echo "<th>$key - $ALTERNATIF[$key]</th>";
                 echo "<td class='text-primary'>" . round($value, 3) . "</td>";

@@ -1,6 +1,12 @@
 <?php
-$row = $db->get_row("SELECT * FROM tb_kriteria WHERE kode_kriteria='" . get('ID') . "' and id_periode = '$PERIODE'");
-$periode = $db->get_row("SELECT * FROM tb_periode WHERE id_periode = '$PERIODE'");
+// Mengambil data kriteria dengan JOIN ke skema_kriteria
+$row = $db->get_row("
+    SELECT k.kode_kriteria, k.nama_kriteria, sk.atribute AS atribut
+    FROM skema_kriteria sk
+    INNER JOIN kriteria k ON k.kode_kriteria = sk.kode_kriteria
+    WHERE sk.kode_kriteria='" . get('ID') . "' AND sk.id_periode = '$PERIODE'
+");
+$periode = $db->get_row("SELECT * FROM periode WHERE id_periode = '$PERIODE'");
 ?>
 <div class="page-header">
     <h1>Ubah kriteria</h1>

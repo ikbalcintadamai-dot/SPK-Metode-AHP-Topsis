@@ -33,12 +33,28 @@ $nRI = array(
     15 => 1.59
 );
 
-$rows = $db->get_results("SELECT kode_alternatif, nama_alternatif FROM tb_alternatif where id_periode = '" . get('periode') . "' ORDER BY kode_alternatif");
+// Mengambil data alternatif
+$rows = $db->get_results(
+    "SELECT a.kode_alternatif, t.nama AS nama_alternatif 
+    FROM alternatif a 
+    INNER JOIN tahanan t ON t.kode_tahanan = a.kode_tahanan 
+    WHERE a.id_periode = '".get('periode')."' 
+    ORDER BY a.kode_alternatif
+");
+
 foreach ($rows as $row) {
     $ALTERNATIF[$row->kode_alternatif] = $row->nama_alternatif;
 }
 
-$rows = $db->get_results("SELECT kode_kriteria, nama_kriteria, atribut FROM tb_kriteria where id_periode = '" . get('periode') . "' ORDER BY kode_kriteria");
+// Mengambil data kriteria
+$rows = $db->get_results(
+    "SELECT k.kode_kriteria, k.nama_kriteria, sk.atribute AS atribut
+    FROM skema_kriteria sk
+    INNER JOIN kriteria k ON k.kode_kriteria = sk.kode_kriteria
+    WHERE sk.id_periode = '".get('periode')."'
+    ORDER BY k.kode_kriteria
+");
+
 foreach ($rows as $row) {
     $KRITERIA[$row->kode_kriteria] = array(
         'nama_kriteria' => $row->nama_kriteria,
@@ -52,26 +68,32 @@ function AHP_get_relkriteria()
     global $db;
     global $PERIODE;
     $data = array();
-    $rows = $db->get_results("SELECT k.nama_kriteria, rk.ID1, rk.ID2, nilai 
-        FROM tb_rel_kriteria rk INNER JOIN tb_kriteria k ON k.kode_kriteria=rk.ID1
-        where rk.id_periode=$PERIODE 
-        ORDER BY ID1, ID2");
+
+    $rows = $db->get_results(
+        "SELECT k.nama_kriteria, nk.kode_kriteria1, nk.kode_kriteria2, nk.nilai
+        FROM nilai_kriteria nk
+        INNER JOIN kriteria k ON k.kode_kriteria = nk.kode_kriteria1
+        ORDER BY kode_kriteria1, kode_kriteria2
+    ");
+
     foreach ($rows as $row) {
-        $data[$row->ID1][$row->ID2] = $row->nilai;
+        $data[$row->kode_kriteria1][$row->kode_kriteria2] = $row->nilai;
     }
+    
     return $data;
 }
 
-function AHP_get_relalternatif($kriteria = '')
-{
-    global $db;
-    $rows = $db->get_results("SELECT * FROM tb_rel_alternatif WHERE kode_kriteria='$kriteria' ORDER BY kode1, kode2");
-    $matriks = array();
-    foreach ($rows as $row) {
-        $matriks[$row->kode1][$row->kode2] = $row->nilai;
-    }
-    return $matriks;
-}
+// Fungsi ini tidak digunakan pada skema baru
+// function AHP_get_relalternatif($kriteria = '')
+// {
+//     global $db;
+//     $rows = $db->get_results("SELECT * FROM tb_rel_alternatif WHERE kode_kriteria='$kriteria' ORDER BY kode1, kode2");
+//     $matriks = array();
+//     foreach ($rows as $row) {
+//         $matriks[$row->kode1][$row->kode2] = $row->nilai;
+//     }
+//     return $matriks;
+// }
 
 function get_kriteria_option($selected = 0)
 {
@@ -129,7 +151,12 @@ function AHP_get_alternatif_option($selected = '')
 {
     global $db;
     $a = "";
-    $rows = $db->get_results("SELECT kode_alternatif, nama_alternatif FROM tb_alternatif ORDER BY kode_alternatif");
+    $rows = $db->get_results("
+        SELECT a.kode_alternatif, t.nama AS nama_alternatif 
+        FROM alternatif a
+        INNER JOIN tahanan t ON t.kode_tahanan = a.kode_tahanan
+        ORDER BY a.kode_alternatif
+    ");
     foreach ($rows as $row) {
         if ($row->kode_alternatif == $selected)
             $a .= "<option value='$row->kode_alternatif' selected>$row->kode_alternatif - $row->nama_alternatif</option>";
@@ -219,25 +246,26 @@ function AHP_consistency_measure($matriks, $rata)
     return $data;
 }
 
-function AHP_get_eigen_alternatif($kriteria = array())
-{
-    $data = array();
-    foreach ($kriteria as $key => $value) {
-        $kode_kriteria = $key;
-        $matriks = AHP_get_relalternatif($kode_kriteria);
-        $total = AHP_get_total_kolom($matriks);
-        $normal = AHP_normalize($matriks, $total);
-        $rata = AHP_get_rata($normal);
-        $data[$kode_kriteria] = $rata;
-    }
-    $new = array();
-    foreach ($data as $key => $value) {
-        foreach ($value as $k => $v) {
-            $new[$k][$key] = $v;
-        }
-    }
-    return $new;
-}
+// Fungsi ini tidak digunakan pada skema baru (bergantung pada AHP_get_relalternatif)
+// function AHP_get_eigen_alternatif($kriteria = array())
+// {
+//     $data = array();
+//     foreach ($kriteria as $key => $value) {
+//         $kode_kriteria = $key;
+//         $matriks = AHP_get_relalternatif($kode_kriteria);
+//         $total = AHP_get_total_kolom($matriks);
+//         $normal = AHP_normalize($matriks, $total);
+//         $rata = AHP_get_rata($normal);
+//         $data[$kode_kriteria] = $rata;
+//     }
+//     $new = array();
+//     foreach ($data as $key => $value) {
+//         foreach ($value as $k => $v) {
+//             $new[$k][$key] = $v;
+//         }
+//     }
+//     return $new;
+// }
 
 function AHP_get_rank($array)
 {
@@ -255,19 +283,18 @@ function TOPSIS_get_hasil_analisa()
 {
     global $db;
     global $PERIODE;
-    $rows = $db->get_results("SELECT 
-            a.kode_alternatif, 
-            k.kode_kriteria, 
-            ra.nilai
-        FROM tb_alternatif a
-        INNER JOIN tb_rel_alternatif ra 
-            ON ra.kode_alternatif = a.kode_alternatif 
-            AND ra.id_periode = a.id_periode
-        INNER JOIN tb_kriteria k 
-            ON k.kode_kriteria = ra.kode_kriteria
-            AND k.id_periode = a.id_periode
+    $rows = $db->get_results(
+        "SELECT
+            a.kode_alternatif,
+            k.kode_kriteria,
+            p.nilai
+        FROM alternatif a
+        INNER JOIN penilaian p ON p.kode_alternatif = a.kode_alternatif
+        INNER JOIN skema_kriteria sk ON sk.id_skema = p.id_skema AND sk.id_periode = a.id_periode
+        INNER JOIN kriteria k ON k.kode_kriteria = sk.kode_kriteria
         WHERE a.id_periode = '$PERIODE'
-        ORDER BY a.kode_alternatif, k.kode_kriteria");
+        ORDER BY a.kode_alternatif, k.kode_kriteria
+    ");
 
     $data = array();
     foreach ($rows as $row) {

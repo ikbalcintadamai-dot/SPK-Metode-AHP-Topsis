@@ -2,12 +2,15 @@
 $PERIODE = esc_field(get('periode'));
 $ID = esc_field(get('ID'));
 
+// Ambil alternatif dengan JOIN ke tahanan
 $row = $db->get_row("
-    SELECT * FROM tb_alternatif 
-    WHERE kode_alternatif='$ID'
-      AND id_periode='$PERIODE'
+    SELECT a.kode_alternatif, t.nama AS nama_alternatif 
+    FROM alternatif a
+    INNER JOIN tahanan t ON t.kode_tahanan = a.kode_tahanan
+    WHERE a.kode_alternatif='$ID'
+      AND a.id_periode='$PERIODE'
 ");
-$periode = $db->get_row("SELECT * FROM tb_periode WHERE id_periode = '$PERIODE'");
+$periode = $db->get_row("SELECT * FROM periode WHERE id_periode = '$PERIODE'");
 ?>
 
 <div class="page-header">
@@ -24,18 +27,18 @@ $periode = $db->get_row("SELECT * FROM tb_periode WHERE id_periode = '$PERIODE'"
         <form method="post">
 
             <?php
+            // Ambil penilaian dengan JOIN ke skema_kriteria dan kriteria
             $rows = $db->get_results("
                 SELECT 
-                    ra.ID,
+                    p.id_penilaian AS ID,
                     k.kode_kriteria,
                     k.nama_kriteria,
-                    ra.nilai
-                FROM tb_rel_alternatif ra
-                INNER JOIN tb_kriteria k 
-                    ON k.kode_kriteria = ra.kode_kriteria
-                WHERE ra.id_periode = '$PERIODE'
-                  AND k.id_periode  = '$PERIODE'
-                  AND ra.kode_alternatif = '$ID'
+                    p.nilai
+                FROM penilaian p
+                INNER JOIN skema_kriteria sk ON sk.id_skema = p.id_skema
+                INNER JOIN kriteria k ON k.kode_kriteria = sk.kode_kriteria
+                WHERE sk.id_periode = '$PERIODE'
+                  AND p.kode_alternatif = '$ID'
                 ORDER BY k.kode_kriteria ASC
             ");
 

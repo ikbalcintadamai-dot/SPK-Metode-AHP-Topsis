@@ -1,6 +1,6 @@
 
 <?php
-$periode = $db->get_row("SELECT * FROM tb_periode WHERE id_periode = '$PERIODE'");
+$periode = $db->get_row("SELECT * FROM periode WHERE id_periode = '$PERIODE'");
 ?>
 <div class="page-header">
     <h1>Tambah Kriteria</h1>

@@ -1,7 +1,7 @@
 <?php
-// PERBAIKAN: Ambil berdasarkan id_periode, bukan tahun
+// Ambil berdasarkan id_periode
 $id = esc_field(get('id_periode'));
-$row = $db->get_row("SELECT * FROM tb_periode WHERE id_periode='$id'");
+$row = $db->get_row("SELECT * FROM periode WHERE id_periode='$id'");
 ?>
 
 <div class="page-header">
@@ -13,7 +13,6 @@ $row = $db->get_row("SELECT * FROM tb_periode WHERE id_periode='$id'");
         <?php if ($_POST) include 'aksi.php'; ?>
 
         <form method="post">
-            <!-- PERBAIKAN: kirim id_periode ke aksi.php -->
             <input type="hidden" name="id_periode" value="<?= $row->id_periode ?>">
 
             <div class="form-group">
